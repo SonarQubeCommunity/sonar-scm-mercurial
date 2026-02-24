@@ -27,31 +27,31 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.sonar.api.batch.fs.FileSystem;
 import org.sonar.api.batch.fs.InputFile;
 import org.sonar.api.batch.scm.BlameCommand;
 import org.sonar.api.batch.scm.BlameLine;
-import org.sonar.api.config.Settings;
+import org.sonar.api.config.Configuration;
 import org.sonar.api.utils.command.Command;
 import org.sonar.api.utils.command.CommandExecutor;
 import org.sonar.api.utils.command.StreamConsumer;
 import org.sonar.api.utils.command.StringStreamConsumer;
-import org.sonar.api.utils.log.Logger;
-import org.sonar.api.utils.log.Loggers;
 
 public class MercurialBlameCommand extends BlameCommand {
 
-  private static final Logger LOG = Loggers.get(MercurialBlameCommand.class);
+  private static final Logger LOG = LoggerFactory.getLogger(MercurialBlameCommand.class);
   private final CommandExecutor commandExecutor;
-  private Settings settings;
+  private Configuration config;
 
-  public MercurialBlameCommand(Settings settings) {
-    this(CommandExecutor.create(), settings);
+  public MercurialBlameCommand(Configuration config) {
+    this(CommandExecutor.create(), config);
   }
 
-  MercurialBlameCommand(CommandExecutor commandExecutor, Settings settings) {
+  MercurialBlameCommand(CommandExecutor commandExecutor, Configuration config) {
     this.commandExecutor = commandExecutor;
-    this.settings = settings;
+    this.config = config;
   }
 
   @Override
@@ -88,7 +88,7 @@ public class MercurialBlameCommand extends BlameCommand {
   }
 
   private void blame(FileSystem fs, InputFile inputFile, BlameOutput output) {
-    String filename = inputFile.relativePath();
+    String filename = inputFile.filename();
     Command cl = createCommandLine(fs.baseDir(), filename);
     MercurialBlameConsumer consumer = new MercurialBlameConsumer(filename);
     StringStreamConsumer stderr = new StringStreamConsumer();
@@ -116,7 +116,7 @@ public class MercurialBlameCommand extends BlameCommand {
     cl.setDirectory(workingDirectory);
     cl.addArgument("blame");
     // Hack to support Mercurial prior to 2.1
-    if (!settings.getBoolean("sonar.mercurial.considerWhitespaces")) {
+    if (!config.getBoolean("sonar.mercurial.considerWhitespaces").orElse(false)) {
       // Ignore whitespaces
       cl.addArgument("-w");
     }

@@ -21,12 +21,12 @@ package org.sonar.plugins.scm.mercurial;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.apache.commons.io.FileUtils;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.ExpectedException;
 import org.junit.rules.TemporaryFolder;
 import org.mockito.ArgumentCaptor;
 import org.mockito.stubbing.Answer;
@@ -36,7 +36,7 @@ import org.sonar.api.batch.fs.internal.TestInputFileBuilder;
 import org.sonar.api.batch.scm.BlameCommand.BlameInput;
 import org.sonar.api.batch.scm.BlameCommand.BlameOutput;
 import org.sonar.api.batch.scm.BlameLine;
-import org.sonar.api.config.internal.MapSettings;
+import org.sonar.api.config.Configuration;
 import org.sonar.api.utils.DateUtils;
 import org.sonar.api.utils.command.Command;
 import org.sonar.api.utils.command.CommandExecutor;
@@ -44,8 +44,8 @@ import org.sonar.api.utils.command.StreamConsumer;
 
 import static java.util.Collections.singletonList;
 import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Matchers.any;
-import static org.mockito.Matchers.anyLong;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -56,9 +56,6 @@ public class MercurialBlameCommandTest {
 
   @Rule
   public TemporaryFolder temp = new TemporaryFolder();
-
-  @Rule
-  public ExpectedException thrown = ExpectedException.none();
 
   private DefaultFileSystem fs;
   private File baseDir;
@@ -75,7 +72,7 @@ public class MercurialBlameCommandTest {
   @Test
   public void testParsingOfOutput() throws IOException {
     File source = new File(baseDir, "src/foo.xoo");
-    FileUtils.write(source, "sample content");
+    FileUtils.write(source, "sample content", StandardCharsets.UTF_8);
     InputFile inputFile = new TestInputFileBuilder("foo", "src/foo.xoo")
       .setLines(3)
       .setModuleBaseDir(baseDir.toPath())
@@ -97,7 +94,7 @@ public class MercurialBlameCommandTest {
     });
 
     when(input.filesToBlame()).thenReturn(singletonList(inputFile));
-    new MercurialBlameCommand(commandExecutor, new MapSettings()).blame(input, result);
+    new MercurialBlameCommand(commandExecutor, mock(Configuration.class)).blame(input, result);
     verify(result).blameResult(inputFile,
       Arrays.asList(new BlameLine().date(DateUtils.parseDateTime("2014-11-04T11:01:10+0100")).revision("d45dafac0d9a").author("julien.henry@sonarsource.com"),
         new BlameLine().date(DateUtils.parseDateTime("2014-11-04T11:01:10+0100")).revision("d45dafac0d9a").author("julien.henry@sonarsource.com"),
@@ -110,7 +107,7 @@ public class MercurialBlameCommandTest {
   @Test
   public void testAddMissingLastLine() throws IOException {
     File source = new File(baseDir, "src/foo.xoo");
-    FileUtils.write(source, "sample content");
+    FileUtils.write(source, "sample content", StandardCharsets.UTF_8);
     InputFile inputFile = new TestInputFileBuilder("foo", "src/foo.xoo")
       .setLines(4)
       .setModuleBaseDir(baseDir.toPath())
@@ -130,7 +127,7 @@ public class MercurialBlameCommandTest {
     });
 
     when(input.filesToBlame()).thenReturn(singletonList(inputFile));
-    new MercurialBlameCommand(commandExecutor, new MapSettings()).blame(input, result);
+    new MercurialBlameCommand(commandExecutor, mock(Configuration.class)).blame(input, result);
     verify(result).blameResult(inputFile,
       Arrays.asList(new BlameLine().date(DateUtils.parseDateTime("2014-11-04T11:01:10+0100")).revision("d45dafac0d9a").author("julien.henry@sonarsource.com"),
         new BlameLine().date(DateUtils.parseDateTime("2014-11-04T11:01:10+0100")).revision("d45dafac0d9a").author("julien.henry@sonarsource.com"),
@@ -141,7 +138,7 @@ public class MercurialBlameCommandTest {
   @Test
   public void shouldNotFailOnFileUncommitted() throws IOException {
     File source = new File(baseDir, "src/foo.xoo");
-    FileUtils.write(source, "sample content");
+    FileUtils.write(source, "sample content", StandardCharsets.UTF_8);
     InputFile inputFile = new TestInputFileBuilder("foo", "src/foo.xoo")
       .setModuleBaseDir(baseDir.toPath())
       .build();
@@ -157,7 +154,7 @@ public class MercurialBlameCommandTest {
     });
 
     when(input.filesToBlame()).thenReturn(singletonList(inputFile));
-    new MercurialBlameCommand(commandExecutor, new MapSettings()).blame(input, result);
+    new MercurialBlameCommand(commandExecutor, mock(Configuration.class)).blame(input, result);
 
     // TODO assert log contains
     // "The mercurial blame command [hg blame -w -v --user --date --changeset src/foo.xoo] failed: abandon : src/foo.xoo: no such file in
@@ -167,7 +164,7 @@ public class MercurialBlameCommandTest {
   @Test
   public void shouldProcessMaliciousFileBlockingAttack() throws IOException {
     File source = new File(baseDir, MALICIOUS_FILENAME);
-    FileUtils.write(source, "sample content");
+    FileUtils.write(source, "sample content", StandardCharsets.UTF_8);
     InputFile inputFile = new TestInputFileBuilder("foo", MALICIOUS_FILENAME)
       .setLines(3)
       .setModuleBaseDir(baseDir.toPath())
@@ -186,7 +183,7 @@ public class MercurialBlameCommandTest {
 
     when(input.filesToBlame()).thenReturn(singletonList(inputFile));
 
-    new MercurialBlameCommand(commandExecutor, new MapSettings())
+    new MercurialBlameCommand(commandExecutor, mock(Configuration.class))
       .blame(input, result);
 
     assertThat(commandCaptor.getValue().getArguments())

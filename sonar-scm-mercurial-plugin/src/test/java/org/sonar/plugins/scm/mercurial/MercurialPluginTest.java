@@ -21,6 +21,7 @@ package org.sonar.plugins.scm.mercurial;
 
 import org.junit.Test;
 import org.sonar.api.Plugin;
+import org.sonar.api.SonarEdition;
 import org.sonar.api.SonarQubeSide;
 import org.sonar.api.SonarRuntime;
 import org.sonar.api.internal.SonarRuntimeImpl;
@@ -31,8 +32,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class MercurialPluginTest {
 
   @Test
+  @SuppressWarnings("unchecked")
   public void getExtensions() {
-    SonarRuntime runtime = SonarRuntimeImpl.forSonarQube(Version.create(6, 7), SonarQubeSide.SCANNER);
+    SonarRuntime runtime = SonarRuntimeImpl.forSonarQube(Version.create(13, 0), SonarQubeSide.SCANNER, SonarEdition.COMMUNITY);
     Plugin.Context context = new Plugin.Context(runtime);
 
     new MercurialPlugin().define(context);
